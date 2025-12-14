@@ -134,6 +134,7 @@ If you're an LLM Agent helping set up oh-my-opencode, follow these steps:
 
 ### Step 1: Verify OpenCode Installation
 
+**Linux/macOS:**
 ```bash
 if command -v opencode &> /dev/null; then
     echo "OpenCode $(opencode --version) is installed"
@@ -143,10 +144,20 @@ else
 fi
 ```
 
+**Windows (PowerShell):**
+```powershell
+if (Get-Command opencode -ErrorAction SilentlyContinue) {
+    Write-Host "OpenCode $(opencode --version) is installed"
+} else {
+    Write-Host "OpenCode is not installed. Install via: scoop install opencode"
+}
+```
+
 If OpenCode isn't installed, check the [OpenCode Installation Guide](https://opencode.ai/docs). To save context, spawn a subagent to handle installation and report back.
 
 ### Step 2: Configure oh-my-opencode Plugin
 
+**Linux/macOS:**
 ```bash
 mkdir -p ~/.config/opencode
 
@@ -163,6 +174,21 @@ else
     # Create new config
     echo '{"plugin":["oh-my-opencode"]}' > ~/.config/opencode/opencode.json
 fi
+```
+
+**Windows (PowerShell):**
+```powershell
+# Create config directory
+New-Item -ItemType Directory -Path "$env:USERPROFILE\.config\opencode" -Force | Out-Null
+
+# Create or update opencode.json (UTF-8 without BOM)
+$configPath = "$env:USERPROFILE\.config\opencode\opencode.json"
+if (Test-Path $configPath) {
+    Write-Host "Config exists. Please add 'oh-my-opencode' to the plugin array in $configPath"
+} else {
+    $content = '{"plugin":["oh-my-opencode"]}'
+    [System.IO.File]::WriteAllText($configPath, $content, [System.Text.UTF8Encoding]::new($false))
+}
 ```
 
 ### Step 3: Verify Setup
@@ -196,6 +222,12 @@ First, enable Google auth in `~/.config/opencode/oh-my-opencode.json`:
   "google_auth": true
 }
 ```
+
+> **Windows Note**: When creating this file on Windows, ensure it's saved as UTF-8 **without BOM** (Byte Order Mark). PowerShell's `Out-File` adds BOM by default which breaks JSON parsing. Use this command instead:
+> ```powershell
+> $content = '{"google_auth": true}'
+> [System.IO.File]::WriteAllText("$env:USERPROFILE\.config\opencode\oh-my-opencode.json", $content, [System.Text.UTF8Encoding]::new($false))
+> ```
 
 Then authenticate:
 
