@@ -52,16 +52,11 @@ import * as path from "path";
 import * as os from "os";
 
 /**
- * Returns the user-level config directory based on the OS.
- * - Linux/macOS: XDG_CONFIG_HOME or ~/.config
- * - Windows: %APPDATA%
+ * Returns the user-level config directory.
+ * OpenCode uses ~/.config on all platforms, so we match that behavior.
  */
 function getUserConfigDir(): string {
-  if (process.platform === "win32") {
-    return process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming");
-  }
-
-  // Linux, macOS, and other Unix-like systems: respect XDG_CONFIG_HOME
+  // OpenCode uses XDG_CONFIG_HOME or ~/.config on ALL platforms (including Windows)
   return process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
 }
 
@@ -77,11 +72,12 @@ function loadConfigFromPath(configPath: string): OhMyOpenCodeConfig | null {
         return null;
       }
 
-      log(`Config loaded from ${configPath}`, { agents: result.data.agents });
+      log(`Config loaded from ${configPath}`, result.data);
       return result.data;
     }
   } catch (err) {
-    log(`Error loading config from ${configPath}:`, err);
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    log(`Error loading config from ${configPath}:`, errorMsg);
   }
   return null;
 }
@@ -131,6 +127,9 @@ function loadPluginConfig(directory: string): OhMyOpenCodeConfig {
     "oh-my-opencode.json"
   );
 
+  log("Looking for user config at", userConfigPath);
+  log("Looking for project config at", projectConfigPath);
+
   // Load user config first (base)
   let config: OhMyOpenCodeConfig = loadConfigFromPath(userConfigPath) ?? {};
 
@@ -146,6 +145,7 @@ function loadPluginConfig(directory: string): OhMyOpenCodeConfig {
     disabled_mcps: config.disabled_mcps,
     disabled_hooks: config.disabled_hooks,
     claude_code: config.claude_code,
+    google_auth: config.google_auth,
   });
   return config;
 }
